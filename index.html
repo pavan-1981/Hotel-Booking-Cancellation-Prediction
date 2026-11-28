@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StayShield AI — Hotel Booking Cancellation Prediction & Revenue Protection</title>
+  <meta name="description" content="Machine learning dashboard for hotel booking cancellation prediction, EDA analytics, model evaluation, live risk scoring, and dynamic overbooking optimization." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Responsive Navigation -->
+  <header class="navbar" id="top">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18" />
+            <path d="M5 21V7l7-4 7 4v14" />
+            <path d="M9 21v-4h6v4" />
+            <path d="M9 10h.01M15 10h.01M9 14h.01M15 14h.01" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>StayShield AI</strong>
+          <small>Cancellation Risk &amp; Revenue Lab</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#eda">EDA Insights</a>
+        <a href="#pipeline">Pipeline &amp; Audit</a>
+        <a href="#models">Model Lab</a>
+        <a href="#predictor">Live Predictor</a>
+        <a href="#overbooking">Overbooking Engine</a>
+        <a href="#applications">Applications</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#predictor" class="btn btn-primary btn-sm">Score Booking</a>
+        <button class="hamburger" id="menuToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <a href="#eda">EDA Insights</a>
+      <a href="#pipeline">Pipeline &amp; Audit</a>
+      <a href="#models">Model Lab</a>
+      <a href="#predictor">Live Predictor</a>
+      <a href="#overbooking">Overbooking Engine</a>
+      <a href="#applications">Industry Applications</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero & Executive Summary -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow-pill">
+            <span class="dot-live"></span>
+            Data Science Capstone &middot; Binary Classification &amp; Revenue Optimization
+          </div>
+          <h1>Hotel Booking Cancellation Prediction</h1>
+          <p class="hero-lead">
+            An end-to-end machine learning and revenue protection platform built on
+            <strong>119,390 historical bookings</strong> (City Hotel &amp; Resort Hotel, 2015&ndash;2017).
+            Identifies high-risk reservations in advance, audits and resolves dataset leakage,
+            and powers a <strong>Dynamic Overbooking Recommendation Engine</strong>.
+          </p>
+          <div class="hero-cta">
+            <a href="#predictor" class="btn btn-primary">Try Live Risk Predictor</a>
+            <a href="#overbooking" class="btn btn-outline">Overbooking Engine</a>
+            <a href="#eda" class="btn btn-ghost">Explore 119K Bookings &rarr;</a>
+          </div>
+        </div>
+
+        <div class="hero-panel">
+          <div class="panel-header">
+            <span>Dataset &amp; Model Snapshot</span>
+            <span class="badge badge-indigo">80/20 Stratified Split</span>
+          </div>
+          <div class="hero-kpis" id="heroKpis">
+            <!-- Populated dynamically from HOTEL_PROJECT_DATA -->
+          </div>
+          <div class="hero-mini-note">
+            <strong>Leakage-Free Pipeline:</strong> Drops <code>reservation_status</code> &amp;
+            <code>reservation_status_date</code>, preserves sparse counts, and fits scaling &amp;
+            IQR caps strictly on the 95,512 training rows.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Interactive EDA Dashboard -->
+    <section class="section" id="eda">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <span class="section-kicker">01 &middot; Exploratory Data Analysis</span>
+            <h2>Booking Behaviour &amp; Cancellation Trends</h2>
+            <p class="section-sub">
+              Interactive analytics computed directly from <code>hotel_bookings.csv</code>.
+              Filter by property type or arrival year to inspect cancellation drivers.
+            </p>
+          </div>
+          <div class="filter-group" role="group" aria-label="Dataset slice filter" id="edaSliceFilters">
+            <button class="filter-pill active" data-slice="all">All (119,390)</button>
+            <button class="filter-pill" data-slice="City Hotel">City Hotel</button>
+            <button class="filter-pill" data-slice="Resort Hotel">Resort Hotel</button>
+            <button class="filter-pill" data-slice="2015">2015</button>
+            <button class="filter-pill" data-slice="2016">2016</button>
+            <button class="filter-pill" data-slice="2017">2017</button>
+          </div>
+        </div>
+
+        <!-- Slice KPI Strip -->
+        <div class="kpi-strip" id="edaKpiStrip"></div>
+
+        <!-- EDA Charts Grid -->
+        <div class="charts-grid">
+          <!-- Chart 1: Hotel Type -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Cancellation Rate by Hotel Type</h3>
+                <p class="card-sub">City Hotel vs. Resort Hotel volume and cancellation share</p>
+              </div>
+              <span class="badge badge-slate">Target Split</span>
+            </div>
+            <div class="chart-box" id="chartHotel"></div>
+          </article>
+
+          <!-- Chart 2: Deposit Type -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Deposit Type vs. Cancellation Rate</h3>
+                <p class="card-sub">Strongest categorical predictor in the dataset</p>
+              </div>
+              <span class="badge badge-rose">Key Driver</span>
+            </div>
+            <div class="chart-box" id="chartDeposit"></div>
+          </article>
+
+          <!-- Chart 3: Market Segment / Booking Channel -->
+          <article class="card card-wide">
+            <div class="card-head">
+              <div>
+                <h3>Cancellation Rate by Booking Channel</h3>
+                <p class="card-sub">Switch between Market Segment and Distribution Channel</p>
+              </div>
+              <div class="segmented-sm" id="channelModeToggle">
+                <button class="seg-btn active" data-mode="segment">Market Segment</button>
+                <button class="seg-btn" data-mode="channel">Distribution Channel</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartChannel"></div>
+          </article>
+
+          <!-- Chart 4: Monthly Seasonality -->
+          <article class="card card-wide">
+            <div class="card-head">
+              <div>
+                <h3>Monthly Booking Volume &amp; Cancellation Rate</h3>
+                <p class="card-sub">Seasonal arrivals (Jan&ndash;Dec) with cancellation % overlay</p>
+              </div>
+              <span class="badge badge-amber">Seasonality</span>
+            </div>
+            <div class="chart-box" id="chartMonthly"></div>
+          </article>
+
+          <!-- Chart 5: Lead Time Distribution & Scatter -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Lead Time &amp; ADR Dynamics</h3>
+                <p class="card-sub">Lead time buckets vs. Lead Time &times; ADR scatter sample</p>
+              </div>
+              <div class="segmented-sm" id="leadModeToggle">
+                <button class="seg-btn active" data-mode="buckets">Lead Buckets</button>
+                <button class="seg-btn" data-mode="scatter">Lead vs ADR</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartLead"></div>
+          </article>
+
+          <!-- Chart 6: Customer Behaviour & Requests -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Customer History &amp; Special Requests</h3>
+                <p class="card-sub">Impact of prior cancellations, special requests, and loyalty</p>
+              </div>
+              <div class="segmented-sm" id="behaviorModeToggle">
+                <button class="seg-btn active" data-mode="requests">Special Requests</button>
+                <button class="seg-btn" data-mode="prev">Prev Cancels</button>
+                <button class="seg-btn" data-mode="repeat">Repeat Guest</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartBehavior"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: ML Pipeline, Data Cleaning Audit & Limitations -->
+    <section class="section section-alt" id="pipeline">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">02 &middot; Notebook Workflow &amp; Data Audit</span>
+          <h2>From Raw Notebook EDA to Leakage-Free Production</h2>
+          <p class="section-sub">
+            Integrating every step from <code>Hotel_Booking_Cancellation_Prediction_.ipynb</code> and
+            resolving the technical limitations identified in the Project Review Report.
+          </p>
+        </div>
+
+        <!-- Interactive 8-Step Workflow -->
+        <div class="card workflow-card">
+          <div class="card-head">
+            <div>
+              <h3>8-Stage Machine Learning Pipeline</h3>
+              <p class="card-sub">Click any stage to inspect exact implementation details and remediation upgrades</p>
+            </div>
+            <div class="legend-inline">
+              <span class="leg-item"><i class="swatch swatch-done"></i>Notebook Completed</span>
+              <span class="leg-item"><i class="swatch swatch-upgraded"></i>Leakage-Free Model Stage</span>
+            </div>
+          </div>
+          <div class="workflow-steps" id="workflowSteps"></div>
+          <div class="workflow-detail" id="workflowDetail"></div>
+        </div>
+
+        <!-- Audit Grid: Missingness, Duplicates, Remediation & Correlations -->
+        <div class="audit-grid">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Missing Values &amp; Duplicate Audit</h3>
+                <p class="card-sub">Raw 119,390-row inspection from the notebook</p>
+              </div>
+              <span class="badge badge-slate">129,425 Missing Cells</span>
+            </div>
+            <div id="auditSummaryBox"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Feature Correlations with <code>is_canceled</code></h3>
+                <p class="card-sub">Unflattened Pearson correlation coefficients (raw clean numeric features)</p>
+              </div>
+              <span class="badge badge-emerald">Fixed IQR Bug</span>
+            </div>
+            <div class="chart-box" id="chartCorrelations"></div>
+          </article>
+        </div>
+
+        <!-- 4 Remediation Cards -->
+        <div class="remediation-grid" id="remediationCards"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Model Performance & Threshold Tuning Lab -->
+    <section class="section" id="models">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <span class="section-kicker">03 &middot; Supervised Classification Lab</span>
+            <h2>Model Comparison &amp; Policy Threshold Tuning</h2>
+            <p class="section-sub">
+              Four real classifiers trained on the <strong>95,512</strong> stratified training rows and evaluated on the
+              <strong>23,878</strong> held-out test rows (<code>random_state=42</code>, zero target leakage).
+            </p>
+          </div>
+        </div>
+
+        <!-- Model Comparison Table -->
+        <div class="card table-card">
+          <div class="card-head">
+            <div>
+              <h3>Held-Out Test Set Benchmark (n = 23,878)</h3>
+              <p class="card-sub">Default threshold = 0.50 &middot; Click any row to inspect its confusion matrix and threshold curve</p>
+            </div>
+            <span class="badge badge-indigo">Stratified 20% Test</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="modelComparisonTable">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Role</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>ROC-AUC</th>
+                  <th>PR-AUC</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Interactive Threshold Tuner + Confusion Matrix + ROC/PR -->
+        <div class="model-lab-grid">
+          <!-- Left: Threshold Slider & Confusion Matrix -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>Interactive Threshold &amp; Confusion Matrix</h3>
+                <p class="card-sub">Tune decision cutoff to balance missed cancellations vs. false alarms</p>
+              </div>
+              <select id="thresholdModelSelect" class="select-sm" aria-label="Select model for confusion matrix"></select>
+            </div>
+
+            <div class="slider-panel">
+              <div class="slider-top">
+                <label for="thresholdSlider">Classification Threshold</label>
+                <span class="mono-pill" id="thresholdValueLabel">0.50</span>
+              </div>
+              <input type="range" id="thresholdSlider" min="0.10" max="0.90" step="0.05" value="0.50" />
+              <div class="slider-ticks">
+                <span>0.10 (High Recall)</span>
+                <span>0.50 (Balanced)</span>
+                <span>0.90 (High Precision)</span>
+              </div>
+            </div>
+
+            <div class="cm-grid" id="confusionMatrixBox"></div>
+            <div class="cm-metrics-strip" id="thresholdMetricsStrip"></div>
+          </article>
+
+          <!-- Right: ROC & PR Curves -->
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h3>ROC-AUC &amp; Precision-Recall Curves</h3>
+                <p class="card-sub">All 4 trained models evaluated across probability thresholds</p>
+              </div>
+              <div class="segmented-sm" id="curveModeToggle">
+                <button class="seg-btn active" data-mode="roc">ROC Curve</button>
+                <button class="seg-btn" data-mode="pr">PR Curve</button>
+              </div>
+            </div>
+            <div class="chart-box" id="chartCurves"></div>
+          </article>
+
+          <!-- Bottom Wide: Feature Importance -->
+          <article class="card card-wide">
+            <div class="card-head">
+              <div>
+                <h3>Top Predictive Feature Importances (Gradient Boosted Trees)</h3>
+                <p class="card-sub">Relative split-gain importance paired with Logistic Regression log-odds direction</p>
+              </div>
+              <span class="badge badge-emerald">Explainability</span>
+            </div>
+            <div class="chart-box" id="chartFeatureImportance"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Live Cancellation Risk Predictor -->
+    <section class="section section-alt" id="predictor">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <span class="section-kicker">04 &middot; Real-Time Inference</span>
+            <h2>Live Booking Cancellation Risk Predictor</h2>
+            <p class="section-sub">
+              Executes the trained <strong>28-tree Gradient Boosted Model</strong> directly in your browser
+              and explains the local risk drivers behind every reservation score.
+            </p>
+          </div>
+          <div class="preset-bar" id="predictorPresets">
+            <button class="preset-btn" data-preset="high-group">High-Risk Non-Refund Group</button>
+            <button class="preset-btn" data-preset="safe-direct">Safe Direct Family Stay</button>
+            <button class="preset-btn" data-preset="ota-summer">Long-Lead Summer OTA</button>
+            <button class="preset-btn" data-preset="corp-repeat">Repeated Corporate Guest</button>
+          </div>
+        </div>
+
+        <div class="predictor-grid">
+          <!-- Form Inputs -->
+          <form class="card predictor-form" id="predictorForm">
+            <div class="form-section-title">Reservation &amp; Stay Details</div>
+            <div class="form-grid">
+              <label>
+                <span>Hotel Type</span>
+                <select name="hotel">
+                  <option value="City Hotel">City Hotel</option>
+                  <option value="Resort Hotel">Resort Hotel</option>
+                </select>
+              </label>
+              <label>
+                <span>Lead Time (days)</span>
+                <input type="number" name="lead_time" min="0" max="737" value="120" />
+              </label>
+              <label>
+                <span>Arrival Month</span>
+                <select name="arrival_date_month">
+                  <option>January</option><option>February</option><option>March</option>
+                  <option>April</option><option>May</option><option>June</option>
+                  <option selected>July</option><option>August</option><option>September</option>
+                  <option>October</option><option>November</option><option>December</option>
+                </select>
+              </label>
+              <label>
+                <span>ADR (€ / night)</span>
+                <input type="number" name="adr" min="0" max="600" step="1" value="115" />
+              </label>
+              <label>
+                <span>Weekend Nights</span>
+                <input type="number" name="stays_in_weekend_nights" min="0" max="14" value="1" />
+              </label>
+              <label>
+                <span>Week Nights</span>
+                <input type="number" name="stays_in_week_nights" min="0" max="30" value="3" />
+              </label>
+            </div>
+
+            <div class="form-section-title">Channel, Deposit &amp; Room</div>
+            <div class="form-grid">
+              <label>
+                <span>Deposit Type</span>
+                <select name="deposit_type">
+                  <option value="No Deposit">No Deposit</option>
+                  <option value="Non Refund">Non Refund</option>
+                  <option value="Refundable">Refundable</option>
+                </select>
+              </label>
+              <label>
+                <span>Market Segment</span>
+                <select name="market_segment">
+                  <option value="Online TA">Online TA</option>
+                  <option value="Offline TA/TO">Offline TA/TO</option>
+                  <option value="Groups">Groups</option>
+                  <option value="Direct">Direct</option>
+                  <option value="Corporate">Corporate</option>
+                  <option value="Complementary">Complementary</option>
+                  <option value="Aviation">Aviation</option>
+                </select>
+              </label>
+              <label>
+                <span>Distribution Channel</span>
+                <select name="distribution_channel">
+                  <option value="TA/TO">TA/TO</option>
+                  <option value="Direct">Direct</option>
+                  <option value="Corporate">Corporate</option>
+                  <option value="GDS">GDS</option>
+                </select>
+              </label>
+              <label>
+                <span>Customer Type</span>
+                <select name="customer_type">
+                  <option value="Transient">Transient</option>
+                  <option value="Transient-Party">Transient-Party</option>
+                  <option value="Contract">Contract</option>
+                  <option value="Group">Group</option>
+                </select>
+              </label>
+              <label>
+                <span>Reserved Room Type</span>
+                <select name="reserved_room_type">
+                  <option value="A">A (Standard)</option><option value="B">B</option>
+                  <option value="C">C</option><option value="D">D (Deluxe)</option>
+                  <option value="E">E</option><option value="F">F</option>
+                  <option value="G">G (Suite)</option><option value="H">H</option>
+                </select>
+              </label>
+              <label>
+                <span>Meal Plan</span>
+                <select name="meal">
+                  <option value="BB">BB (Bed &amp; Breakfast)</option>
+                  <option value="HB">HB (Half Board)</option>
+                  <option value="SC">SC (Self Catering)</option>
+                  <option value="FB">FB (Full Board)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-section-title">Guest Profile &amp; Engagement</div>
+            <div class="form-grid">
+              <label>
+                <span>Adults</span>
+                <input type="number" name="adults" min="1" max="6" value="2" />
+              </label>
+              <label>
+                <span>Children</span>
+                <input type="number" name="children" min="0" max="6" value="0" />
+              </label>
+              <label>
+                <span>Special Requests</span>
+                <input type="number" name="total_of_special_requests" min="0" max="5" value="0" />
+              </label>
+              <label>
+                <span>Previous Cancellations</span>
+                <input type="number" name="previous_cancellations" min="0" max="20" value="0" />
+              </label>
+              <label>
+                <span>Booking Changes</span>
+                <input type="number" name="booking_changes" min="0" max="15" value="0" />
+              </label>
+              <label>
+                <span>Car Parking Spaces</span>
+                <input type="number" name="required_car_parking_spaces" min="0" max="3" value="0" />
+              </label>
+            </div>
+
+            <div class="checkbox-row">
+              <label class="check-pill">
+                <input type="checkbox" name="is_repeated_guest" />
+                <span>Repeated Guest</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" name="has_agent" checked />
+                <span>Booked via Agent</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" name="is_domestic_prt" />
+                <span>Domestic Origin (PRT)</span>
+              </label>
+            </div>
+          </form>
+
+          <!-- Prediction Result Panel -->
+          <div class="card predictor-output">
+            <div class="card-head">
+              <div>
+                <h3>Cancellation Risk Assessment</h3>
+                <p class="card-sub">Live GBDT Probability + Logistic Baseline Comparison</p>
+              </div>
+              <span class="badge" id="riskTierBadge">Moderate</span>
+            </div>
+
+            <div class="gauge-wrap" id="riskGaugeBox"></div>
+
+            <div class="model-compare-mini" id="liveModelMini"></div>
+
+            <div class="drivers-section">
+              <h4>Top Local Risk Drivers</h4>
+              <div id="localDriversList"></div>
+            </div>
+
+            <div class="action-box" id="actionPlaybookBox"></div>
+
+            <button type="button" class="btn btn-primary btn-full" id="addToOverbookingBtn">
+              + Add Booking to Overbooking Portfolio
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Dynamic Overbooking Recommendation Engine -->
+    <section class="section" id="overbooking">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <span class="section-kicker">05 &middot; Synopsis Advanced Extension</span>
+            <h2>Dynamic Overbooking Recommendation Engine</h2>
+            <p class="section-sub">
+              Converts predicted cancellation probabilities into an optimal room overbooking buffer,
+              balancing vacant-room revenue loss against guest relocation (walk) costs.
+            </p>
+          </div>
+          <div class="segmented-sm" id="overbookingPolicyToggle">
+            <button class="seg-btn" data-policy="conservative">Conservative (&le;2% Walk)</button>
+            <button class="seg-btn active" data-policy="balanced">Balanced (&le;5% Walk)</button>
+            <button class="seg-btn" data-policy="aggressive">Aggressive (&le;10% Walk)</button>
+          </div>
+        </div>
+
+        <div class="overbooking-grid">
+          <!-- Left Controls -->
+          <div class="card ob-controls">
+            <div class="card-head">
+              <div>
+                <h3>Inventory &amp; Policy Parameters</h3>
+                <p class="card-sub">Simulate hotel capacity and booking mix</p>
+              </div>
+              <span class="badge badge-indigo" id="portfolioCountBadge">180 Test Bookings</span>
+            </div>
+
+            <div class="ob-input-stack">
+              <label class="range-control">
+                <div class="range-label">
+                  <span>Available Room Capacity</span>
+                  <strong id="obCapacityVal">120 rooms</strong>
+                </div>
+                <input type="range" id="obCapacity" min="40" max="300" step="10" value="120" />
+              </label>
+
+              <label class="range-control">
+                <div class="range-label">
+                  <span>Confirmed Bookings on Books</span>
+                  <strong id="obConfirmedVal">120 bookings</strong>
+                </div>
+                <input type="range" id="obConfirmed" min="40" max="300" step="5" value="120" />
+              </label>
+
+              <label class="range-control">
+                <div class="range-label">
+                  <span>Target Occupancy Goal</span>
+                  <strong id="obTargetOccVal">96%</strong>
+                </div>
+                <input type="range" id="obTargetOcc" min="80" max="100" step="1" value="96" />
+              </label>
+
+              <div class="form-grid two-col">
+                <label>
+                  <span>Average Daily Rate (€)</span>
+                  <input type="number" id="obAdr" min="30" max="500" value="105" />
+                </label>
+                <label>
+                  <span>Walk / Relocation Cost (€)</span>
+                  <input type="number" id="obWalkCost" min="50" max="800" value="190" />
+                </label>
+              </div>
+
+              <label>
+                <span>Booking Portfolio Source (from Held-Out Test Set)</span>
+                <select id="obSegmentMix">
+                  <option value="all">Full Test Portfolio Mix (Avg Risk ~37%)</option>
+                  <option value="City Hotel">City Hotel Portfolio Mix</option>
+                  <option value="Resort Hotel">Resort Hotel Portfolio Mix</option>
+                  <option value="high">High-Risk OTA / Group Peak Window</option>
+                  <option value="low">Low-Risk Direct &amp; Corporate Mix</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="custom-added-box" id="customPortfolioStatus">
+              No custom bookings added from Live Predictor yet.
+            </div>
+          </div>
+
+          <!-- Right Results & Optimization Curve -->
+          <div class="card ob-results">
+            <div class="ob-kpi-grid" id="obKpiGrid"></div>
+
+            <div class="ob-chart-header">
+              <div>
+                <h3>Expected Net Revenue &amp; Walk Risk vs. Overbooking Buffer</h3>
+                <p class="card-sub">Optimal extra reservations highlighted at policy constraint &amp; peak net revenue</p>
+              </div>
+            </div>
+            <div class="chart-box" id="chartOverbooking"></div>
+
+            <div class="ob-recommendation-banner" id="obRecommendationBanner"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Industry Applications & Project Deliverables -->
+    <section class="section section-alt" id="applications">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">06 &middot; Industry Impact &amp; Synopsis</span>
+          <h2>Hospitality Applications &amp; Project Deliverables</h2>
+          <p class="section-sub">
+            Designed for operational deployment across accommodation, travel distribution, and revenue management teams.
+          </p>
+        </div>
+
+        <div class="apps-grid">
+          <article class="app-card">
+            <div class="app-icon">H</div>
+            <h3>Hotels &amp; Hotel Chains</h3>
+            <p>Automate daily reservation scoring to protect occupancy, optimize front-desk staffing, and trigger proactive confirmation outreach.</p>
+          </article>
+          <article class="app-card">
+            <div class="app-icon">O</div>
+            <h3>Online Travel Platforms (OTAs)</h3>
+            <p>Identify high-churn channel segments (Online TA &amp; Groups) and tailor flexible cancellation policies or deposit incentives.</p>
+          </article>
+          <article class="app-card">
+            <div class="app-icon">R</div>
+            <h3>Resorts &amp; Vacation Properties</h3>
+            <p>Manage long-lead seasonal bookings (July&ndash;August peaks) where lead times stretch beyond 180 days and cancellation uncertainty rises.</p>
+          </article>
+          <article class="app-card">
+            <div class="app-icon">T</div>
+            <h3>Travel Agencies &amp; Tour Operators</h3>
+            <p>Monitor group and Transient-Party block allocations early to minimize last-minute room release penalties.</p>
+          </article>
+          <article class="app-card">
+            <div class="app-icon">A</div>
+            <h3>Airlines &amp; Accommodation Partners</h3>
+            <p>Synchronize flight-hotel bundle risk forecasting when itinerary changes affect downstream lodging fulfillment.</p>
+          </article>
+          <article class="app-card">
+            <div class="app-icon">M</div>
+            <h3>Revenue Management Companies</h3>
+            <p>Deploy the Dynamic Overbooking Engine with threshold tuning aligned to property-level ADR and relocation cost ratios.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Hotel Booking Cancellation Prediction</strong>
+        <p>Data Science Project &middot; Synopsis, EDA Notebook, Audit Report &amp; Interactive ML Web Platform</p>
+      </div>
+      <div class="footer-meta">
+        <span>Dataset: <code>hotel_bookings.csv</code> (119,390 rows &times; 32 cols)</span>
+        <span>&middot;</span>
+        <a href="#top">Back to Top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Shared Tooltip for Interactive Charts -->
+  <div class="chart-tooltip" id="chartTooltip" hidden></div>
+
+  <script src="data/project_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
